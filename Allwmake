@@ -318,6 +318,11 @@ if settings=`$WM_PROJECT_DIR/bin/foamEtcFile config.sh/metis`
 then
     . $settings
 fi
+
+# download metis
+wget https://gitee.com/diyboy/solve-lib/raw/master/petsc3/metis-5.1.0.tar.gz
+tar -zxvf $METIS_VERSION.tar.gz
+
 if [ -d "$METIS_VERSION" ]
 then
 
@@ -345,6 +350,81 @@ else
     echo "    optional component Metis was not found"
 fi
 
+# PETSc is optional
+echo ========================================
+echo Build PETSc
+
+# get METIS_VERSION, METIS_ARCH_PATH
+if settings=`$WM_PROJECT_DIR/bin/foamEtcFile config.sh/petsc`
+then
+    . $settings
+fi
+
+# download petsc
+wget https://ftp.mcs.anl.gov/pub/petsc/release-snapshots/petsc-3.7.6.tar.gz
+tar -zxvf $PETSC_VERSION.tar.gz
+
+# download hypre
+wget https://gitee.com/diyboy/solve-lib/raw/master/petsc3/hypre-2.20.0.tar.gz
+# download fblaslapack
+wget https://gitee.com/diyboy/solve-lib/raw/master/petsc3/fblaslapack-3.4.2.tar.gz
+
+if [ -d "$PETSC_VERSION" ]
+then
+
+    if [ -f $PETSC_ARCH_PATH/include/petsc.h \
+      -a -r $PETSC_ARCH_PATH/lib/libpetsc.so ]
+    then
+        echo "    petsc header in $PETSC_ARCH_PATH/include"
+        echo "    petsc libs   in $PETSC_ARCH_PATH/lib"
+        echo
+    else
+    (
+        set -x
+        cd $PETSC_VERSION  || exit 1
+
+		# Change user settings automatically
+    	sed -i -e 's=\(#define IDXTYPEWIDTH\).*=\1 '$WM_LABEL_SIZE'=' \
+        	include/petsc.h
+		
+		# Configuration options
+
+    	# Compiler or MPI (but not both)
+    	# if [ -d "$MPI_ARCH_PATH" ]
+    	# then
+    	#     configOpt="--with-mpi-dir=$MPI_ARCH_PATH"
+    	# else
+       		configOpt="--with-fc=$(which mpifort) --with-cc=$(which mpicc) --with-cxx=$(which mpicxx)"
+    	# fi
+
+    	configOpt="$configOpt --with-shared-libraries --with-precision=double"
+
+		hypre=$WM_THIRD_PARTY_DIR/hypre-2.20.0.tar.gz
+		fblaslapack=$WM_THIRD_PARTY_DIR/fblaslapack-3.4.2.tar.gz
+
+		configOpt="$configOpt --download-hypre=$hypre --download-fblaslapack=$fblaslapack"
+
+		# PETSC arch - same root as WM_OPTIONS (eg, DPInt32)
+		archOpt="$WM_PRECISION_OPTION$WM_LABEL_OPTION"
+		PETSC_PREFIX="$PETSC_ARCH_PATH"
+
+		./configure \
+       		--prefix="$PETSC_PREFIX" \
+    		--with-petsc-arch="$archOpt" \
+    		$configOpt \
+    	&& set +x \
+    	&& echo "Configured: petsc" \
+    	&& make -j $WM_NCOMPPROCS \
+        	   	PETSC_DIR="$WM_THIRD_PARTY_DIR/$PETSC_VERSION" PETSC_ARCH="$archOpt" all \
+    	&& echo "Built: petsc" \
+    	&& make -j $WM_NCOMPPROCS \
+        	    PETSC_DIR="$WM_THIRD_PARTY_DIR/$PETSC_VERSION" PETSC_ARCH="$archOpt" install \
+    	&& echo "Install complete"
+    )
+    fi
+else
+    echo "    optional component Metis was not found"
+fi
 
 # CGAL is optional
 echo ========================================
