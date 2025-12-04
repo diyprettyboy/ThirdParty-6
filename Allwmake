@@ -318,11 +318,6 @@ if settings=`$WM_PROJECT_DIR/bin/foamEtcFile config.sh/metis`
 then
     . $settings
 fi
-
-# download metis
-wget https://gitee.com/diyboy/solve-lib/raw/master/petsc3/metis-5.1.0.tar.gz
-tar -zxvf $METIS_VERSION.tar.gz
-
 if [ -d "$METIS_VERSION" ]
 then
 
@@ -355,19 +350,12 @@ echo ========================================
 echo Build PETSc
 
 # get METIS_VERSION, METIS_ARCH_PATH
-if settings=`$WM_PROJECT_DIR/bin/foamEtcFile config.sh/petsc`
-then
-    . $settings
-fi
-
-# download petsc
-wget https://ftp.mcs.anl.gov/pub/petsc/release-snapshots/petsc-3.7.6.tar.gz
-tar -zxvf $PETSC_VERSION.tar.gz
-
-# download hypre
-wget https://gitee.com/diyboy/solve-lib/raw/master/petsc3/hypre-2.20.0.tar.gz
-# download fblaslapack
-wget https://gitee.com/diyboy/solve-lib/raw/master/petsc3/fblaslapack-3.4.2.tar.gz
+#if settings=`$WM_PROJECT_DIR/bin/foamEtcFile config.sh/petsc`
+#then
+#    . $settings
+#fi
+. $WM_PROJECT_DIR/etc/config.sh/functions
+_foamEval $($WM_PROJECT_DIR/bin/foamEtcFile config.sh/petsc)
 
 if [ -d "$PETSC_VERSION" ]
 then
